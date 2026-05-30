@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>手工陶瓷课堂 - 作业与评分管理</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:#f5f0eb;color:#3a3a3a;line-height:1.6}
+.header{background:linear-gradient(135deg,#8b6f47,#c9a96e);color:#fff;padding:20px 0;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.header h1{font-size:24px;font-weight:600;letter-spacing:2px}
+.header p{font-size:13px;opacity:.85;margin-top:4px}
+.tabs{display:flex;justify-content:center;background:#fff;border-bottom:2px solid #e8ddd0;flex-wrap:wrap}
+.tabs button{padding:12px 24px;border:none;background:none;cursor:pointer;font-size:15px;color:#8b6f47;border-bottom:3px solid transparent;transition:all .2s}
+.tabs button:hover{background:#faf5ef}
+.tabs button.active{color:#8b6f47;border-bottom-color:#8b6f47;font-weight:600;background:#faf5ef}
+.container{max-width:1100px;margin:20px auto;padding:0 16px}
+.card{background:#fff;border-radius:10px;box-shadow:0 2px 12px rgba(139,111,71,.1);padding:24px;margin-bottom:20px}
+.card h2{font-size:18px;color:#8b6f47;margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid #f0e6d8}
+.form-row{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;align-items:end}
+.form-group{display:flex;flex-direction:column;gap:4px;flex:1;min-width:140px}
+.form-group label{font-size:13px;color:#8b7355;font-weight:500}
+.form-group input,.form-group select,.form-group textarea{padding:8px 12px;border:1px solid #ddd5c8;border-radius:6px;font-size:14px;outline:none;transition:border .2s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:#8b6f47}
+.form-group textarea{resize:vertical;min-height:60px}
+.btn{padding:8px 20px;border:none;border-radius:6px;cursor:pointer;font-size:14px;transition:all .2s}
+.btn-primary{background:#8b6f47;color:#fff}
+.btn-primary:hover{background:#7a5f3a}
+.btn-danger{background:#c0392b;color:#fff}
+.btn-danger:hover{background:#a93226}
+.btn-sm{padding:4px 12px;font-size:12px}
+.btn-secondary{background:#e8ddd0;color:#8b6f47}
+.btn-secondary:hover{background:#ddd0c0}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #f0e6d8;font-size:14px}
+th{background:#faf5ef;color:#8b6f47;font-weight:600;font-size:13px}
+tr:hover{background:#fdfaf6}
+.score-badge{display:inline-block;background:#f0e6d8;color:#8b6f47;padding:2px 8px;border-radius:12px;font-size:13px;font-weight:600}
+.avg-box{display:inline-flex;gap:16px;background:#faf5ef;padding:12px 20px;border-radius:8px;margin-top:12px}
+.avg-item{text-align:center}
+.avg-item .val{font-size:20px;font-weight:700;color:#8b6f47}
+.avg-item .lbl{font-size:12px;color:#a09080}
+.section{display:none}
+.section.active{display:block}
+.empty{text-align:center;color:#bbb;padding:30px;font-size:14px}
+.star-group{display:flex;gap:2px}
+.star-group button{width:28px;height:28px;border:1px solid #ddd5c8;background:#fff;border-radius:4px;cursor:pointer;font-size:14px;color:#ccc;transition:all .15s}
+.star-group button.on{color:#e6a817;background:#fff8e6;border-color:#e6a817}
+.star-group button:hover{transform:scale(1.1)}
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.4);display:flex;justify-content:center;align-items:center;z-index:100}
+.modal{background:#fff;border-radius:12px;padding:28px;width:90%;max-width:500px;box-shadow:0 8px 30px rgba(0,0,0,.2)}
+.modal h3{color:#8b6f47;margin-bottom:16px}
+.history-detail{background:#faf5ef;border-radius:8px;padding:16px;margin:8px 0}
+.history-detail .topic{font-weight:600;color:#8b6f47}
+.toast{position:fixed;top:20px;right:20px;padding:12px 24px;border-radius:8px;color:#fff;font-size:14px;z-index:200;animation:slideIn .3s}
+.toast-ok{background:#27ae60}
+.toast-err{background:#c0392b}
+@keyframes slideIn{from{transform:translateX(100px);opacity:0}to{transform:translateX(0);opacity:1}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏺 手工陶瓷课堂</h1>
+  <p>作业提交与评分管理系统</p>
+</div>
+
+<div class="tabs">
+  <button class="active" onclick="switchTab('students')">学员档案</button>
+  <button onclick="switchTab('sessions')">课次管理</button>
+  <button onclick="switchTab('submissions')">作业提交</button>
+  <button onclick="switchTab('grades')">老师评分</button>
+  <button onclick="switchTab('history')">历史查询</button>
+</div>
+
+<div class="container">
+
+<div id="sec-students" class="section active">
+  <div class="card">
+    <h2>新增学员</h2>
+    <div class="form-row">
+      <div class="form-group"><label>昵称</label><input id="s-nick" placeholder="学员昵称"></div>
+      <div class="form-group"><label>班级</label>
+        <select id="s-class"><option>周一班</option><option>周三班</option><option>周六班</option><option>周日班</option></select>
+      </div>
+      <div class="form-group"><label>加入日期</label><input id="s-date" type="date"></div>
+      <div class="form-group" style="flex:0"><label>&nbsp;</label><button class="btn btn-primary" onclick="addStudent()">添加</button></div>
+    </div>
+  </div>
+  <div class="card"><h2>学员列表</h2><div id="student-list"></div></div>
+</div>
+
+<div id="sec-sessions" class="section">
+  <div class="card">
+    <h2>新增课次</h2>
+    <div class="form-row">
+      <div class="form-group"><label>日期</label><input id="ss-date" type="date"></div>
+      <div class="form-group"><label>课次主题</label><input id="ss-topic" placeholder="如：拉坯基础"></div>
+      <div class="form-group" style="flex:2"><label>作业要求</label><input id="ss-req" placeholder="本次作业要求"></div>
+      <div class="form-group" style="flex:0"><label>&nbsp;</label><button class="btn btn-primary" onclick="addSession()">添加</button></div>
+    </div>
+  </div>
+  <div class="card"><h2>课次列表</h2><div id="session-list"></div></div>
+</div>
+
+<div id="sec-submissions" class="section">
+  <div class="card">
+    <h2>提交作业</h2>
+    <div class="form-row">
+      <div class="form-group"><label>学员</label><select id="sub-student"></select></div>
+      <div class="form-group"><label>课次</label><select id="sub-session"></select></div>
+      <div class="form-group" style="flex:2"><label>图片URL（可选）</label><input id="sub-img" placeholder="https://..."></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group" style="flex:3"><label>自评描述</label><textarea id="sub-eval" placeholder="描述自己的作品和心得"></textarea></div>
+      <div class="form-group" style="flex:0;align-self:end"><button class="btn btn-primary" onclick="addSubmission()">提交</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>作业列表</h2>
+    <div class="form-row" style="margin-bottom:12px">
+      <div class="form-group" style="max-width:200px"><label>按课次筛选</label><select id="sub-filter-session" onchange="loadSubmissions()"><option value="">全部</option></select></div>
+    </div>
+    <div id="submission-list"></div>
+  </div>
+</div>
+
+<div id="sec-grades" class="section">
+  <div class="card">
+    <h2>评分</h2>
+    <div class="form-row">
+      <div class="form-group"><label>课次</label><select id="g-session" onchange="onGradeSessionChange()"></select></div>
+      <div class="form-group"><label>学员</label><select id="g-student"></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>造型（1-5）</label><div class="star-group" id="stars-form"></div></div>
+      <div class="form-group"><label>釉色（1-5）</label><div class="star-group" id="stars-glaze"></div></div>
+      <div class="form-group"><label>工艺（1-5）</label><div class="star-group" id="stars-craft"></div></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group" style="flex:3"><label>评语</label><textarea id="g-comment" placeholder="老师的评价"></textarea></div>
+      <div class="form-group" style="flex:0;align-self:end"><button class="btn btn-primary" onclick="addGrade()">提交评分</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>评分记录</h2>
+    <div class="form-row" style="margin-bottom:12px">
+      <div class="form-group" style="max-width:200px"><label>按课次筛选</label><select id="g-filter-session" onchange="loadGrades()"><option value="">请选择课次</option></select></div>
+    </div>
+    <div id="grade-list"></div>
+  </div>
+</div>
+
+<div id="sec-history" class="section">
+  <div class="card">
+    <h2>学员历史查询</h2>
+    <div class="form-row">
+      <div class="form-group" style="max-width:250px"><label>选择学员</label><select id="h-student" onchange="loadHistory()"></select></div>
+    </div>
+    <div id="history-avg"></div>
+  </div>
+  <div class="card"><h2>历史记录</h2><div id="history-list"></div></div>
+</div>
+
+</div>
+
+<script>
+const API='/api';
+const VALID_CLASSES=['周一班','周三班','周六班','周日班'];
+let currentTab='students';
+let gForm=1,gGlaze=1,gCraft=1;
+
+function switchTab(id){
+  currentTab=id;
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('sec-'+id).classList.add('active');
+  refresh();
+}
+
+function toast(msg,ok=true){
+  const d=document.createElement('div');
+  d.className='toast '+(ok?'toast-ok':'toast-err');
+  d.textContent=msg;
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(),2500);
+}
+
+async function api(path,opts={}){
+  const r=await fetch(API+path,{headers:{'Content-Type':'application/json'},...opts});
+  const j=await r.json();
+  if(!r.ok) throw new Error(j.error||'请求失败');
+  return j;
+}
+
+async function refresh(){
+  if(currentTab==='students') loadStudents();
+  if(currentTab==='sessions') loadSessions();
+  if(currentTab==='submissions'){loadStudentSelects();loadSessionSelects();loadSubmissions();}
+  if(currentTab==='grades'){loadGradeSessionSelects();loadGrades();}
+  if(currentTab==='history'){loadHistorySelects();}
+}
+
+async function addStudent(){
+  const nick=document.getElementById('s-nick').value.trim();
+  const cls=document.getElementById('s-class').value;
+  const date=document.getElementById('s-date').value;
+  if(!nick||!date){toast('请填写完整信息',false);return;}
+  if(!VALID_CLASSES.includes(cls)){toast('班级只能是周一班/周三班/周六班/周日班',false);return;}
+  try{await api('/students',{method:'POST',body:JSON.stringify({nickname:nick,class:cls,join_date:date})});toast('添加成功');document.getElementById('s-nick').value='';document.getElementById('s-date').value='';loadStudents();}catch(e){toast(e.message,false);}
+}
+
+async function loadStudents(){
+  const list=await api('/students');
+  const el=document.getElementById('student-list');
+  if(!list.length){el.innerHTML='<div class="empty">暂无学员</div>';return;}
+  el.innerHTML='<table><tr><th>ID</th><th>昵称</th><th>班级</th><th>加入日期</th><th>操作</th></tr>'+list.map(s=>`<tr><td>${s.id}</td><td>${esc(s.nickname)}</td><td><span class="score-badge">${esc(s.class)}</span></td><td>${s.join_date}</td><td><button class="btn btn-danger btn-sm" onclick="delStudent(${s.id})">删除</button></td></tr>`).join('')+'</table>';
+}
+
+async function delStudent(id){
+  if(!confirm('确定删除该学员？'))return;
+  try{await api('/students/'+id,{method:'DELETE'});toast('已删除');loadStudents();}catch(e){toast(e.message,false);}
+}
+
+async function addSession(){
+  const date=document.getElementById('ss-date').value;
+  const topic=document.getElementById('ss-topic').value.trim();
+  const req=document.getElementById('ss-req').value.trim();
+  if(!date||!topic){toast('日期和主题必填',false);return;}
+  try{await api('/sessions',{method:'POST',body:JSON.stringify({date,topic,homework_req:req})});toast('添加成功');document.getElementById('ss-topic').value='';document.getElementById('ss-req').value='';loadSessions();}catch(e){toast(e.message,false);}
+}
+
+async function loadSessions(){
+  const list=await api('/sessions');
+  const el=document.getElementById('session-list');
+  if(!list.length){el.innerHTML='<div class="empty">暂无课次</div>';return;}
+  el.innerHTML='<table><tr><th>ID</th><th>日期</th><th>主题</th><th>作业要求</th><th>操作</th></tr>'+list.map(s=>`<tr><td>${s.id}</td><td>${s.date}</td><td>${esc(s.topic)}</td><td>${esc(s.homework_req||'-')}</td><td><button class="btn btn-danger btn-sm" onclick="delSession(${s.id})">删除</button></td></tr>`).join('')+'</table>';
+}
+
+async function delSession(id){
+  if(!confirm('确定删除该课次？'))return;
+  try{await api('/sessions/'+id,{method:'DELETE'});toast('已删除');loadSessions();}catch(e){toast(e.message,false);}
+}
+
+async function loadStudentSelects(){
+  const list=await api('/students');
+  ['sub-student'].forEach(id=>{
+    const sel=document.getElementById(id);
+    const v=sel.value;
+    sel.innerHTML='<option value="">请选择学员</option>'+list.map(s=>`<option value="${s.id}">${esc(s.nickname)} (${s.class})</option>`).join('');
+    if(v)sel.value=v;
+  });
+}
+
+async function loadSessionSelects(){
+  const list=await api('/sessions');
+  ['sub-session','sub-filter-session'].forEach(id=>{
+    const sel=document.getElementById(id);
+    const v=sel.value;
+    const firstOpt=id==='sub-filter-session'?'<option value="">全部</option>':'<option value="">请选择课次</option>';
+    sel.innerHTML=firstOpt+list.map(s=>`<option value="${s.id}">${s.date} ${esc(s.topic)}</option>`).join('');
+    if(v)sel.value=v;
+  });
+}
+
+async function addSubmission(){
+  const student_id=+document.getElementById('sub-student').value;
+  const session_id=+document.getElementById('sub-session').value;
+  const image_url=document.getElementById('sub-img').value.trim();
+  const self_eval=document.getElementById('sub-eval').value.trim();
+  if(!student_id||!session_id){toast('请选择学员和课次',false);return;}
+  try{await api('/submissions',{method:'POST',body:JSON.stringify({student_id,session_id,image_url,self_eval})});toast('提交成功');document.getElementById('sub-img').value='';document.getElementById('sub-eval').value='';loadSubmissions();}catch(e){toast(e.message,false);}
+}
+
+async function loadSubmissions(){
+  const sid=document.getElementById('sub-filter-session').value;
+  let list;
+  if(sid){list=await api('/submissions?session_id='+sid);}else{list=await api('/submissions');}
+  const el=document.getElementById('submission-list');
+  if(!list.length){el.innerHTML='<div class="empty">暂无提交记录</div>';return;}
+  el.innerHTML='<table><tr><th>ID</th><th>学员</th><th>课次</th><th>图片</th><th>自评</th><th>提交时间</th></tr>'+list.map(s=>`<tr><td>${s.id}</td><td>${esc(s.student_nickname||'')}</td><td>${s.session_date||''} ${esc(s.session_topic||'')}</td><td>${s.image_url?`<a href="${esc(s.image_url)}" target="_blank">查看</a>`:'-'}</td><td>${esc(s.self_eval||'-')}</td><td>${s.created_at}</td></tr>`).join('')+'</table>';
+}
+
+async function loadGradeSessionSelects(){
+  const list=await api('/sessions');
+  const students=await api('/students');
+  ['g-session','g-filter-session'].forEach(id=>{
+    const sel=document.getElementById(id);
+    const v=sel.value;
+    sel.innerHTML='<option value="">请选择课次</option>'+list.map(s=>`<option value="${s.id}">${s.date} ${esc(s.topic)}</option>`).join('');
+    if(v)sel.value=v;
+  });
+  const sel=document.getElementById('g-student');
+  sel.innerHTML='<option value="">请选择学员</option>'+students.map(s=>`<option value="${s.id}">${esc(s.nickname)} (${s.class})</option>`).join('');
+  initStars();
+}
+
+function initStars(){
+  ['stars-form','stars-glaze','stars-craft'].forEach((id,idx)=>{
+    const el=document.getElementById(id);
+    el.innerHTML='';
+    for(let i=1;i<=5;i++){
+      const b=document.createElement('button');
+      b.textContent='★';
+      b.dataset.val=i;
+      if(i===1)b.classList.add('on');
+      b.onclick=()=>{setStar(id,i);if(id==='stars-form')gForm=i;if(id==='stars-glaze')gGlaze=i;if(id==='stars-craft')gCraft=i;};
+      el.appendChild(b);
+    }
+  });
+  gForm=1;gGlaze=1;gCraft=1;
+}
+
+function setStar(id,val){
+  const btns=document.getElementById(id).querySelectorAll('button');
+  btns.forEach(b=>{b.classList.toggle('on',+b.dataset.val<=val);});
+}
+
+async function onGradeSessionChange(){
+}
+
+async function addGrade(){
+  const session_id=+document.getElementById('g-session').value;
+  const student_id=+document.getElementById('g-student').value;
+  const comment=document.getElementById('g-comment').value.trim();
+  if(!student_id||!session_id){toast('请选择学员和课次',false);return;}
+  if(!Number.isInteger(gForm)||gForm<1||gForm>5||!Number.isInteger(gGlaze)||gGlaze<1||gGlaze>5||!Number.isInteger(gCraft)||gCraft<1||gCraft>5){toast('造型、釉色、工艺评分均必须为1到5的整数',false);return;}
+  try{await api('/grades',{method:'POST',body:JSON.stringify({student_id,session_id,form_score:gForm,glaze_score:gGlaze,craft_score:gCraft,comment})});toast('评分成功');document.getElementById('g-comment').value='';initStars();loadGrades();}catch(e){toast(e.message,false);}
+}
+
+async function loadGrades(){
+  const sid=document.getElementById('g-filter-session').value;
+  const el=document.getElementById('grade-list');
+  if(!sid){el.innerHTML='<div class="empty">请选择课次查看评分</div>';return;}
+  const list=await api('/grades?session_id='+sid);
+  if(!list.length){el.innerHTML='<div class="empty">该课次暂无评分</div>';return;}
+  el.innerHTML='<table><tr><th>学员</th><th>造型</th><th>釉色</th><th>工艺</th><th>均分</th><th>评语</th></tr>'+list.map(g=>`<tr><td>${esc(g.student_nickname||'')}</td><td><span class="score-badge">${g.form_score}</span></td><td><span class="score-badge">${g.glaze_score}</span></td><td><span class="score-badge">${g.craft_score}</span></td><td><span class="score-badge">${((g.form_score+g.glaze_score+g.craft_score)/3).toFixed(2)}</span></td><td>${esc(g.comment||'-')}</td></tr>`).join('')+'</table>';
+}
+
+async function loadHistorySelects(){
+  const list=await api('/students');
+  const sel=document.getElementById('h-student');
+  const v=sel.value;
+  sel.innerHTML='<option value="">请选择学员</option>'+list.map(s=>`<option value="${s.id}">${esc(s.nickname)} (${s.class})</option>`).join('');
+  if(v)sel.value=v;
+}
+
+async function loadHistory(){
+  const sid=document.getElementById('h-student').value;
+  const avgEl=document.getElementById('history-avg');
+  const listEl=document.getElementById('history-list');
+  if(!sid){avgEl.innerHTML='';listEl.innerHTML='<div class="empty">请选择学员</div>';return;}
+  const data=await api('/students/history?id='+sid);
+  const a=data.avg_scores;
+  avgEl.innerHTML=`<div class="avg-box"><div class="avg-item"><div class="val">${a.avg_form}</div><div class="lbl">造型均分</div></div><div class="avg-item"><div class="val">${a.avg_glaze}</div><div class="lbl">釉色均分</div></div><div class="avg-item"><div class="val">${a.avg_craft}</div><div class="lbl">工艺均分</div></div><div class="avg-item"><div class="val">${a.avg_total}</div><div class="lbl">总均分</div></div></div>`;
+  const list=data.history;
+  if(!list.length){listEl.innerHTML='<div class="empty">暂无历史记录</div>';return;}
+  listEl.innerHTML=list.filter(h=>h.self_eval||h.form_score>0).map(h=>`<div class="history-detail"><div class="topic">${h.session_date} - ${esc(h.session_topic)}</div>${h.image_url?`<div style="margin:6px 0"><a href="${esc(h.image_url)}" target="_blank">查看作品图片</a></div>`:''}<div style="margin:4px 0"><strong>自评：</strong>${esc(h.self_eval||'未提交')}</div>${h.form_score>0?`<div style="margin:4px 0"><strong>评分：</strong>造型 <span class="score-badge">${h.form_score}</span> 釉色 <span class="score-badge">${h.glaze_score}</span> 工艺 <span class="score-badge">${h.craft_score}</span> 均分 <span class="score-badge">${h.avg_score}</span></div><div><strong>评语：</strong>${esc(h.comment||'-')}</div>`:'<div style="color:#bbb">尚未评分</div>'}</div>`).join('')||'<div class="empty">暂无提交或评分记录</div>';
+}
+
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+
+refresh();
+</script>
+</body>
+</html>
